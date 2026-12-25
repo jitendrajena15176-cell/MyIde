@@ -9,39 +9,62 @@ import java.util.List;
 
 public class BuildChecker {
 
-    public static List<String> checkProject(File projectDir) {
-        List<String> logs = new ArrayList<>();
+    public static class Issue {
+        public final String severity; // OK, WARN, ERROR, READY
+        public final String message;
+        public final String filePath;
+        public final int lineNumber;
+
+        public Issue(String severity, String message, String filePath, int lineNumber) {
+            this.severity = severity;
+            this.message = message;
+            this.filePath = filePath;
+            this.lineNumber = lineNumber;
+        }
+
+        public String toDisplayString() {
+            String base = severity + ": " + message;
+            if (filePath != null && lineNumber > 0) {
+                File f = new File(filePath);
+                base += " (" + f.getName() + ":" + lineNumber + ")";
+            }
+            return base;
+        }
+    }
+
+    public static List<Issue> checkProjectDetailed(File projectDir) {
+        List<Issue> issues = new ArrayList<>();
         if (projectDir == null || !projectDir.exists()) {
-            logs.add("ERROR: Project folder not found.");
-            return logs;
+            issues.add(new Issue("ERROR", "Project folder not found.", null, -1));
+            return issues;
         }
 
         File manifest = new File(projectDir, "app/src/main/AndroidManifest.xml");
         if (!manifest.exists()) {
-            logs.add("ERROR: Missing app/src/main/AndroidManifest.xml");
+            issues.add(new Issue("ERROR", "Missing app/src/main/AndroidManifest.xml", null, -1));
         } else {
             String mText = readText(manifest);
-            logs.add("OK: AndroidManifest.xml found.");
+            issues.add(new Issue("OK", "AndroidManifest.xml found.", manifest.getAbsolutePath(), 1));
             if (!mText.contains("<activity")) {
-                logs.add("WARN: No <activity> declaration found in manifest.");
+                issues.add(new Issue("WARN", "No <activity> declaration found in manifest.", manifest.getAbsolutePath(), 1));
             }
         }
 
         File buildGradle = new File(projectDir, "app/build.gradle");
         if (!buildGradle.exists()) {
-            logs.add("ERROR: Missing app/build.gradle");
+            issues.add(new Issue("ERROR", "Missing app/build.gradle", null, -1));
         } else {
             String gText = readText(buildGradle);
-            logs.add("OK: app/build.gradle found.");
+            issues.add(new Issue("OK", "app/build.gradle found.", buildGradle.getAbsolutePath(), 1));
             if (!gText.contains("namespace")) {
-                logs.add("WARN: namespace missing in app/build.gradle.");
+                issues.add(new Issue("WARN", "namespace missing in app/build.gradle.", buildGradle.getAbsolutePath(), 1));
             }
         }
 
         List<File> javaFiles = new ArrayList<>();
         collectJavaFiles(projectDir, javaFiles);
         if (javaFiles.isEmpty()) {
-            logs.add("WARN: No .java files found.");
+            issues.add(new Issue("WARN", "No .java files found.", null, -1));
         }
 
         int errorCount = 0;
@@ -50,18 +73,44 @@ public class BuildChecker {
             String code = readText(jf);
             int braceDiff = countDiff(code, '{', '}');
             int parenDiff = countDiff(code, '(', ')');
+            int lastLine = countLines(code);
+
             if (braceDiff != 0 || parenDiff != 0) {
                 errorCount++;
-                logs.add("ERROR: " + jf.getName() + " -> braces=" + braceDiff + ", parens=" + parenDiff);
+                issues.add(new Issue(
+                        "ERROR",
+                        jf.getName() + " -> braces=" + braceDiff + ", parens=" + parenDiff,
+                        jf.getAbsolutePath(),
+                        lastLine
+                ));
             }
             if (!code.trim().isEmpty() && !code.contains("package ")) {
                 warnCount++;
-                logs.add("WARN: " + jf.getName() + " -> missing package statement.");
+                issues.add(new Issue(
+                        "WARN",
+                        jf.getName() + " -> missing package statement.",
+                        jf.getAbsolutePath(),
+                        1
+                ));
             }
         }
 
         if (errorCount == 0) {
-            logs.add("READY: Checks passed (" + javaFiles.size() + " Java files, " + warnCount + " warnings).");
+            issues.add(new Issue(
+                    "READY",
+                    "Checks passed (" + javaFiles.size() + " Java files, " + warnCount + " warnings).",
+                    null,
+                    -1
+            ));
+        }
+        return issues;
+    }
+
+    public static List<String> checkProject(File projectDir) {
+        List<Issue> detailed = checkProjectDetailed(projectDir);
+        List<String> logs = new ArrayList<>(detailed.size());
+        for (Issue issue : detailed) {
+            logs.add(issue.toDisplayString());
         }
         return logs;
     }
@@ -86,6 +135,14 @@ public class BuildChecker {
             else if (c == close) diff--;
         }
         return diff;
+    }
+
+    private static int countLines(String text) {
+        int lines = 1;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') lines++;
+        }
+        return lines;
     }
 
     private static String readText(File f) {

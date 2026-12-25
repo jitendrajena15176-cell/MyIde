@@ -16,6 +16,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 public class ProjectListActivity extends AppCompatActivity {
@@ -46,6 +48,12 @@ public class ProjectListActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            File selected = projectFiles.get(position);
+            showProjectActionsDialog(selected);
+            return true;
+        });
+
         loadProjects();
     }
 
@@ -60,6 +68,7 @@ public class ProjectListActivity extends AppCompatActivity {
         List<String> names = new ArrayList<>();
         File[] dirs = projectsDir.listFiles();
         if (dirs != null) {
+            Arrays.sort(dirs, Comparator.comparing(f -> f.getName().toLowerCase()));
             for (File f : dirs) {
                 if (f.isDirectory()) {
                     projectFiles.add(f);
@@ -70,6 +79,60 @@ public class ProjectListActivity extends AppCompatActivity {
         adapter.clear();
         adapter.addAll(names);
         adapter.notifyDataSetChanged();
+    }
+
+    private void showProjectActionsDialog(File projectDir) {
+        String[] actions = {"Rename", "Delete"};
+        new AlertDialog.Builder(this)
+                .setTitle(projectDir.getName())
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        showRenameProjectDialog(projectDir);
+                    } else if (which == 1) {
+                        confirmDeleteProject(projectDir);
+                    }
+                })
+                .show();
+    }
+
+    private void showRenameProjectDialog(File projectDir) {
+        EditText input = new EditText(this);
+        input.setText(projectDir.getName());
+
+        new AlertDialog.Builder(this)
+                .setTitle("Rename Project")
+                .setView(input)
+                .setPositiveButton("Rename", (d, w) -> {
+                    String newName = input.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        Toast.makeText(this, "Name khali nahi ho sakta", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (FileManagerHelper.renameTo(projectDir, newName)) {
+                        loadProjects();
+                        Toast.makeText(this, "Renamed: " + newName, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Rename failed", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmDeleteProject(File projectDir) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Project?")
+                .setMessage("Delete " + projectDir.getName() + " aur uski saari files?")
+                .setPositiveButton("Delete", (d, w) -> {
+                    if (FileManagerHelper.deleteRecursive(projectDir)) {
+                        loadProjects();
+                        Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Delete failed", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showNewProjectDialog() {

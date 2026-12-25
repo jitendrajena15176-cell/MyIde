@@ -16,6 +16,7 @@
         <activity android:name=".ProjectListActivity" />
         <activity android:name=".FileExplorerActivity" />
         <activity android:name=".CodeEditorActivity" />
+        <activity android:name=".BuildLogActivity" />
 
     </application>
 </manifest>

@@ -66,6 +66,11 @@ public class ProjectListActivity extends AppCompatActivity {
     private void loadProjects() {
         projectFiles.clear();
         List<String> names = new ArrayList<>();
+        if (projectsDir == null) {
+            adapter.clear();
+            adapter.notifyDataSetChanged();
+            return;
+        }
         File[] dirs = projectsDir.listFiles();
         if (dirs != null) {
             Arrays.sort(dirs, Comparator.comparing(f -> f.getName().toLowerCase()));
@@ -183,22 +188,36 @@ public class ProjectListActivity extends AppCompatActivity {
         spSdk.setSelection(0);
         layout.addView(spSdk);
 
+        Spinner spTemplate = new Spinner(this);
+        String[] templates = {
+                TemplateHelper.TEMPLATE_BASIC,
+                TemplateHelper.TEMPLATE_NETWORK,
+                TemplateHelper.TEMPLATE_MEDIA,
+                TemplateHelper.TEMPLATE_GAME
+        };
+        spTemplate.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, templates));
+        spTemplate.setSelection(0);
+        layout.addView(spTemplate);
+
         new AlertDialog.Builder(this)
                 .setTitle("New Android Project")
                 .setView(layout)
                 .setPositiveButton("Create", (d, w) -> {
                     String name = etName.getText().toString().trim();
                     String pkg = etPkg.getText().toString().trim();
-                    int minSdk = Integer.parseInt(spSdk.getSelectedItem().toString());
                     if (name.isEmpty() || pkg.isEmpty()) {
                         Toast.makeText(this, "Name aur package bharo", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    File target = new File(projectsDir, name);
+                    String folderName = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                    int minSdk = Integer.parseInt(spSdk.getSelectedItem().toString());
+                    String templateType = spTemplate.getSelectedItem().toString();
+
+                    File target = new File(projectsDir, folderName);
                     try {
-                        TemplateHelper.createAndroidProject(target, name, pkg, minSdk);
+                        TemplateHelper.createAndroidProject(target, name, pkg, minSdk, templateType);
                         loadProjects();
-                        Toast.makeText(this, "Created: " + name, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Created: " + name + " (" + templateType + ")", Toast.LENGTH_SHORT).show();
                     } catch (IOException e) {
                         Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     }

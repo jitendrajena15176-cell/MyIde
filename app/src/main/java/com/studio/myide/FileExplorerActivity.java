@@ -74,6 +74,12 @@ public class FileExplorerActivity extends AppCompatActivity {
             }
         });
 
+        listFiles.setOnItemLongClickListener((parent, view, position, id) -> {
+            File target = entries.get(position);
+            showItemActionsDialog(target);
+            return true;
+        });
+
         loadDirectory();
     }
 
@@ -145,6 +151,70 @@ public class FileExplorerActivity extends AppCompatActivity {
                         loadDirectory();
                     } catch (IOException e) {
                         Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showItemActionsDialog(File target) {
+        String[] actions = target.isDirectory()
+                ? new String[]{"Rename", "Delete"}
+                : new String[]{"Rename", "Duplicate", "Delete"};
+
+        new AlertDialog.Builder(this)
+                .setTitle(target.getName())
+                .setItems(actions, (dialog, which) -> {
+                    String chosen = actions[which];
+                    if ("Rename".equals(chosen)) {
+                        showRenameDialog(target);
+                    } else if ("Duplicate".equals(chosen)) {
+                        File copy = new File(currentDir, "Copy_" + target.getName());
+                        try {
+                            FileManagerHelper.copyFile(target, copy);
+                            loadDirectory();
+                            Toast.makeText(this, "Copied: " + copy.getName(), Toast.LENGTH_SHORT).show();
+                        } catch (IOException e) {
+                            Toast.makeText(this, "Copy failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    } else if ("Delete".equals(chosen)) {
+                        confirmDelete(target);
+                    }
+                })
+                .show();
+    }
+
+    private void showRenameDialog(File target) {
+        EditText input = new EditText(this);
+        input.setText(target.getName());
+
+        new AlertDialog.Builder(this)
+                .setTitle("Rename")
+                .setView(input)
+                .setPositiveButton("Rename", (d, w) -> {
+                    boolean ok = FileManagerHelper.renameTo(target, input.getText().toString());
+                    if (ok) {
+                        loadDirectory();
+                        Toast.makeText(this, "Renamed", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Rename failed", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmDelete(File target) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete?")
+                .setMessage("Delete " + target.getName() + "?")
+                .setPositiveButton("Delete", (d, w) -> {
+                    boolean ok = FileManagerHelper.deleteRecursive(target);
+                    if (ok) {
+                        loadDirectory();
+                        Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Delete failed", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancel", null)

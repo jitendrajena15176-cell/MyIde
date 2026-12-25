@@ -20,14 +20,22 @@ public class BuildChecker {
         if (!manifest.exists()) {
             logs.add("ERROR: Missing app/src/main/AndroidManifest.xml");
         } else {
+            String mText = readText(manifest);
             logs.add("OK: AndroidManifest.xml found.");
+            if (!mText.contains("<activity")) {
+                logs.add("WARN: No <activity> declaration found in manifest.");
+            }
         }
 
         File buildGradle = new File(projectDir, "app/build.gradle");
         if (!buildGradle.exists()) {
             logs.add("ERROR: Missing app/build.gradle");
         } else {
+            String gText = readText(buildGradle);
             logs.add("OK: app/build.gradle found.");
+            if (!gText.contains("namespace")) {
+                logs.add("WARN: namespace missing in app/build.gradle.");
+            }
         }
 
         List<File> javaFiles = new ArrayList<>();
@@ -37,6 +45,7 @@ public class BuildChecker {
         }
 
         int errorCount = 0;
+        int warnCount = 0;
         for (File jf : javaFiles) {
             String code = readText(jf);
             int braceDiff = countDiff(code, '{', '}');
@@ -45,10 +54,14 @@ public class BuildChecker {
                 errorCount++;
                 logs.add("ERROR: " + jf.getName() + " -> braces=" + braceDiff + ", parens=" + parenDiff);
             }
+            if (!code.trim().isEmpty() && !code.contains("package ")) {
+                warnCount++;
+                logs.add("WARN: " + jf.getName() + " -> missing package statement.");
+            }
         }
 
         if (errorCount == 0) {
-            logs.add("READY: Basic Java/Manifest checks passed (" + javaFiles.size() + " Java files).");
+            logs.add("READY: Checks passed (" + javaFiles.size() + " Java files, " + warnCount + " warnings).");
         }
         return logs;
     }

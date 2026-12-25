@@ -21,7 +21,7 @@ import java.util.List;
 public class ProjectListActivity extends AppCompatActivity {
 
     private File projectsDir;
-    private List<File> projectFiles = new ArrayList<>();
+    private final List<File> projectFiles = new ArrayList<>();
     private ArrayAdapter<String> adapter;
 
     @Override
@@ -29,8 +29,7 @@ public class ProjectListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_project_list);
 
-        projectsDir = new File(getExternalFilesDir("MyIdeWorkspace"), "projects");
-        projectsDir.mkdirs();
+        projectsDir = WorkspaceHelper.getProjectsDir(this);
 
         Button btnNew = findViewById(R.id.btnNewProject);
         ListView listView = findViewById(R.id.listProjects);
@@ -89,9 +88,9 @@ public class ProjectListActivity extends AppCompatActivity {
         layout.addView(etPkg);
 
         Spinner spSdk = new Spinner(this);
-        String[] sdks = {"21", "24", "26"};
+        String[] sdks = {"24", "26", "28"};
         spSdk.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sdks));
-        spSdk.setSelection(1);
+        spSdk.setSelection(0);
         layout.addView(spSdk);
 
         new AlertDialog.Builder(this)

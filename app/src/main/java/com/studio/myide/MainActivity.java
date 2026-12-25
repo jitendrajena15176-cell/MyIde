@@ -1,12 +1,15 @@
 package com.studio.myide;
 
-import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
 import java.io.File;
 
-public class MainActivity extends Activity {
+public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -16,11 +19,21 @@ public class MainActivity extends Activity {
         TextView tvStatus = findViewById(R.id.tvStatus);
         Button btnInitTemplate = findViewById(R.id.btnInitTemplate);
 
-        btnInitTemplate.setOnClickListener(v -> {
-            File root = WorkspaceHelper.getRootDir(this);
-            File projects = WorkspaceHelper.getProjectsDir(this);
-            File templates = WorkspaceHelper.getTemplatesDir(this);
-            tvStatus.setText("Ready:\n" + root.getAbsolutePath() + "\nProjects: " + projects.getName() + "\nTemplates: " + templates.getName());
-        });
+        File root = WorkspaceHelper.getRootDir(this);
+        File projects = WorkspaceHelper.getProjectsDir(this);
+        File templates = WorkspaceHelper.getTemplatesDir(this);
+
+        if (tvStatus != null) {
+            tvStatus.setText("Ready:\n" + root.getAbsolutePath()
+                    + "\nProjects: " + projects.getName()
+                    + "\nTemplates: " + templates.getName());
+        }
+
+        if (btnInitTemplate != null) {
+            btnInitTemplate.setOnClickListener(v -> {
+                Intent intent = new Intent(this, ProjectListActivity.class);
+                startActivity(intent);
+            });
+        }
     }
 }

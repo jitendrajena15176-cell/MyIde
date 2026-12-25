@@ -101,8 +101,8 @@ public class TemplateHelper {
     }
 
     private static void write(File file, String content) throws IOException {
-        FileOutputStream out = new FileOutputStream(file);
-        out.write(content.getBytes(StandardCharsets.UTF_8));
-        out.close();
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+        }
     }
 }

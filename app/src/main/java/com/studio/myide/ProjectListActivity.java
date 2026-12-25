@@ -82,17 +82,44 @@ public class ProjectListActivity extends AppCompatActivity {
     }
 
     private void showProjectActionsDialog(File projectDir) {
-        String[] actions = {"Rename", "Delete"};
+        String[] actions = {"Rename", "Export ZIP", "Delete"};
         new AlertDialog.Builder(this)
                 .setTitle(projectDir.getName())
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
                         showRenameProjectDialog(projectDir);
                     } else if (which == 1) {
+                        exportProjectZip(projectDir);
+                    } else if (which == 2) {
                         confirmDeleteProject(projectDir);
                     }
                 })
                 .show();
+    }
+
+    private void exportProjectZip(File projectDir) {
+        File backupsDir = new File(WorkspaceHelper.getRootDir(this), "backups");
+        if (!backupsDir.exists() && !backupsDir.mkdirs()) {
+            Toast.makeText(this, "Backup folder create nahi hua", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        File outZip = new File(backupsDir, projectDir.getName() + ".zip");
+        new Thread(() -> {
+            try {
+                ZipHelper.zipDirectory(projectDir, outZip);
+                runOnUiThread(() -> Toast.makeText(
+                        ProjectListActivity.this,
+                        "Exported: " + outZip.getAbsolutePath(),
+                        Toast.LENGTH_LONG
+                ).show());
+            } catch (IOException e) {
+                runOnUiThread(() -> Toast.makeText(
+                        ProjectListActivity.this,
+                        "ZIP failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show());
+            }
+        }).start();
     }
 
     private void showRenameProjectDialog(File projectDir) {

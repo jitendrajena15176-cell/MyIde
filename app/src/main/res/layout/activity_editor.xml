@@ -6,43 +6,71 @@
     android:orientation="vertical"
     android:padding="10dp">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/tvFileName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:ellipsize="middle"
+        android:singleLine="true"
+        android:text="file.java"
+        android:textColor="#F8FAFC"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvFileName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="middle"
-            android:singleLine="true"
-            android:text="file.java"
-            android:textColor="#F8FAFC"
-            android:textStyle="bold" />
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none">
 
-        <Button
-            android:id="@+id/btnUndo"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Undo" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btnFind"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="Find" />
+            <Button
+                android:id="@+id/btnUndo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Undo" />
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="Save" />
-    </LinearLayout>
+            <Button
+                android:id="@+id/btnRedo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Redo" />
+
+            <Button
+                android:id="@+id/btnFind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Find" />
+
+            <Button
+                android:id="@+id/btnReplace"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Replace" />
+
+            <Button
+                android:id="@+id/btnGoto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Goto" />
+
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Save" />
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -53,16 +81,24 @@
         android:orientation="horizontal"
         android:padding="6dp">
 
-        <TextView
-            android:id="@+id/tvLineNumbers"
+        <ScrollView
+            android:id="@+id/scrollLines"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:gravity="top|end"
-            android:minWidth="36dp"
-            android:paddingEnd="8dp"
-            android:text="1"
-            android:textColor="#64748B"
-            android:textSize="13sp" />
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <TextView
+                android:id="@+id/tvLineNumbers"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="top|end"
+                android:minWidth="36dp"
+                android:paddingEnd="8dp"
+                android:text="1"
+                android:textColor="#64748B"
+                android:textSize="13sp" />
+        </ScrollView>
 
         <EditText
             android:id="@+id/etCode"
